@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام تتبع الشحنات الذكي - لوحة التحكم</title>
+  <!-- Google Fonts: Cairo for Arabic text, Outfit for English numbers/headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- FontAwesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            outfit: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#bbdffc',
+              300: '#7ec4fa',
+              400: '#38a5f6',
+              500: '#0e87e3',
+              600: '#026bc5',
+              700: '#0355a0',
+              800: '#074884',
+              900: '#0b3d6e',
+              950: '#07274a',
+            },
+            darkbg: '#0b0f19',
+            cardbg: '#161c2d',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #0b0f19;
+      color: #f3f4f6;
+    }
+    .number-font {
+      font-family: 'Outfit', sans-serif;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4b5563;
+    }
+    /* Glassmorphic card styling */
+    .glass-card {
+      background: rgba(22, 28, 45, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+
+  <!-- Sidebar Navigation -->
+  <aside class="w-full md:w-64 glass-card border-l border-gray-800 flex flex-col justify-between shrink-0">
+    <div>
+      <!-- System Brand -->
+      <div class="p-6 border-b border-gray-800 flex items-center gap-3">
+        <div class="h-10 w-10 bg-brand-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-500/20">
+          <i class="fa-solid fa-truck-fast text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-md font-bold tracking-wide text-white">أنتيجرافتي لوجستكس</h1>
+          <span class="text-xs text-gray-400">نظام التتبع الذكي</span>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="p-4 space-y-1">
+        <button onclick="switchTab('overview')" id="btn-overview" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 bg-brand-600 text-white shadow-lg shadow-brand-600/15">
+          <i class="fa-solid fa-chart-pie w-5"></i>
+          <span>لوحة الإحصائيات</span>
+        </button>
+        <button onclick="switchTab('transactions')" id="btn-transactions" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 text-gray-400 hover:bg-gray-800/50 hover:text-white">
+          <i class="fa-solid fa-list-check w-5"></i>
+          <span>سجل الشحنات</span>
+        </button>
+        <button onclick="switchTab('search')" id="btn-search" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 text-gray-400 hover:bg-gray-800/50 hover:text-white">
+          <i class="fa-solid fa-magnifying-glass w-5"></i>
+          <span>البحث عن شحنة</span>
+        </button>
+        <button onclick="switchTab('simulator')" id="btn-simulator" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 text-gray-400 hover:bg-gray-800/50 hover:text-white">
+          <i class="fa-solid fa-vial w-5"></i>
+          <span>محاكي الرسائل (تجربة OCR)</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Connection Status Widget -->
+    <div class="p-4 border-t border-gray-800">
+      <div id="bot-status-container" class="p-4 rounded-xl bg-gray-900/60 border border-gray-800/60 text-center">
+        <span class="text-xs text-gray-400 block mb-1">حالة اتصال واتساب</span>
+        <div class="flex items-center justify-center gap-2 mb-2">
+          <span id="status-dot" class="h-2.5 w-2.5 rounded-full bg-yellow-500 animate-pulse"></span>
+          <span id="status-text" class="text-xs font-semibold text-yellow-500">جاري الاتصال...</span>
+        </div>
+        <button onclick="showQrModal()" id="btn-view-qr" class="hidden text-xs text-brand-400 hover:text-brand-300 underline font-medium">عرض رمز QR للربط</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 flex flex-col min-w-0">
+    <!-- Header -->
+    <header class="h-16 border-b border-gray-800 px-6 flex items-center justify-between glass-card sticky top-0 z-10">
+      <h2 id="page-title" class="text-lg font-bold text-white">لوحة الإحصائيات العامة</h2>
+      <div class="flex items-center gap-4">
+        <!-- Live Connection Indicator -->
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+          بث مباشر للعمليات
+        </span>
+      </div>
+    </header>
+
+    <!-- Tabs Container -->
+    <div class="p-6 flex-1 overflow-y-auto">
+
+      <!-- ================== OVERVIEW TAB ================== -->
+      <section id="tab-overview" class="space-y-6">
+        <!-- Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Delivered Card -->
+          <div class="glass-card p-6 rounded-2xl relative overflow-hidden group">
+            <div class="absolute -right-4 -bottom-4 text-emerald-500/10 text-7xl group-hover:scale-110 transition-transform duration-300">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <span class="text-gray-400 text-xs font-semibold block mb-1">تسليمات اليوم</span>
+            <div class="flex items-baseline gap-2">
+              <span id="stat-today-delivered" class="text-3xl font-extrabold text-white number-font">0</span>
+              <span class="text-xs text-emerald-400 font-medium">شحنة ناجحة</span>
+            </div>
+            <div class="mt-4 text-xs text-gray-500 flex items-center gap-1">
+              <span>إجمالي التسليمات التاريخي:</span>
+              <span id="stat-all-delivered" class="font-bold text-gray-300 number-font">0</span>
+            </div>
+          </div>
+
+          <!-- Returns Card -->
+          <div class="glass-card p-6 rounded-2xl relative overflow-hidden group">
+            <div class="absolute -right-4 -bottom-4 text-rose-500/10 text-7xl group-hover:scale-110 transition-transform duration-300">
+              <i class="fa-solid fa-rotate-left"></i>
+            </div>
+            <span class="text-gray-400 text-xs font-semibold block mb-1">مرتجع اليوم</span>
+            <div class="flex items-baseline gap-2">
+              <span id="stat-today-returned" class="text-3xl font-extrabold text-white number-font">0</span>
+              <span class="text-xs text-rose-400 font-medium">شحنة مرتجعة</span>
+            </div>
+            <div class="mt-4 text-xs text-gray-500 flex items-center gap-1">
+              <span>إجمالي المرتجعات التاريخي:</span>
+              <span id="stat-all-returned" class="font-bold text-gray-300 number-font">0</span>
+            </div>
+          </div>
+
+          <!-- Transaction Rate Card -->
+          <div class="glass-card p-6 rounded-2xl relative overflow-hidden group">
+            <div class="absolute -right-4 -bottom-4 text-brand-500/10 text-7xl group-hover:scale-110 transition-transform duration-300">
+              <i class="fa-solid fa-clipboard-list"></i>
+            </div>
+            <span class="text-gray-400 text-xs font-semibold block mb-1">نسبة نجاح التسليم اليوم</span>
+            <div class="flex items-baseline gap-2">
+              <span id="stat-success-rate" class="text-3xl font-extrabold text-white number-font">0%</span>
+              <span class="text-xs text-brand-400 font-medium">معدل الإنجاز</span>
+            </div>
+            <div class="mt-4 text-xs text-gray-500 flex items-center gap-1">
+              <span>إجمالي رسائل الجروبات:</span>
+              <span id="stat-all-transactions" class="font-bold text-gray-300 number-font">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Branch Performance Chart -->
+          <div class="glass-card p-6 rounded-2xl flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white mb-4">توزيع الشحنات على الفروع (الأعلى تسليماً)</h3>
+              <div class="relative h-64 w-full">
+                <canvas id="branchChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Representative Leaderboard -->
+          <div class="glass-card p-6 rounded-2xl flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white mb-4">إنتاجية المندوبين (لوحة الصدارة)</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-right text-gray-400">
+                  <thead class="text-xs text-gray-400 uppercase bg-gray-800/40">
+                    <tr>
+                      <th class="px-4 py-3 rounded-r-lg">المندوب</th>
+                      <th class="px-4 py-3">رقم الهاتف</th>
+                      <th class="px-4 py-3">المستلمة</th>
+                      <th class="px-4 py-3 rounded-l-lg">المرتجع</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reps-table-body" class="divide-y divide-gray-800">
+                    <tr>
+                      <td colspan="4" class="text-center py-6 text-gray-500">لا يوجد مندوبين مسجلين بعد.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Logs (Live Feed) -->
+        <div class="glass-card p-6 rounded-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-white">آخر العمليات المستلمة من الجروبات</h3>
+            <button onclick="switchTab('transactions')" class="text-xs text-brand-400 hover:text-brand-300 font-medium">عرض الكل <i class="fa-solid fa-arrow-left mr-1"></i></button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right text-gray-400">
+              <thead class="text-xs text-gray-400 bg-gray-800/40">
+                <tr>
+                  <th class="px-4 py-3 rounded-r-lg">الوقت والتاريخ</th>
+                  <th class="px-4 py-3">الجروب</th>
+                  <th class="px-4 py-3">المندوب</th>
+                  <th class="px-4 py-3">الفرع</th>
+                  <th class="px-4 py-3">النوع</th>
+                  <th class="px-4 py-3">شحنات</th>
+                  <th class="px-4 py-3">مرتجع</th>
+                  <th class="px-4 py-3 rounded-l-lg">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="recent-logs-body" class="divide-y divide-gray-800">
+                <!-- Dynamic Content -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================== TRANSACTIONS LOG TAB ================== -->
+      <section id="tab-transactions" class="space-y-6 hidden">
+        <!-- Filters panel -->
+        <div class="glass-card p-5 rounded-2xl grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs text-gray-400 mb-2 font-medium">بحث عام (نص، مندوب، فرع)</label>
+            <div class="relative">
+              <input type="text" id="filter-search" oninput="debounceFilter()" placeholder="ابحث هنا..." class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-brand-500">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-500"></i>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-2 font-medium">تصفية حسب الفرع</label>
+            <select id="filter-branch" onchange="fetchTransactions(1)" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-brand-500">
+              <option value="">جميع الفروع</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-2 font-medium">تصفية حسب المندوب</label>
+            <select id="filter-rep" onchange="fetchTransactions(1)" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-brand-500">
+              <option value="">جميع المندوبين</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Main Log Table -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right text-gray-400">
+              <thead class="text-xs text-gray-400 bg-gray-800/40">
+                <tr>
+                  <th class="px-6 py-4">الوقت والتاريخ</th>
+                  <th class="px-6 py-4">الجروب</th>
+                  <th class="px-6 py-4">المندوب</th>
+                  <th class="px-6 py-4">الفرع</th>
+                  <th class="px-6 py-4">النوع</th>
+                  <th class="px-6 py-4">مسلمة</th>
+                  <th class="px-6 py-4">مرتجع</th>
+                  <th class="px-6 py-4">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="logs-table-body" class="divide-y divide-gray-800">
+                <!-- Dynamic Content -->
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Pagination -->
+          <div class="p-4 border-t border-gray-800 flex items-center justify-between">
+            <span id="pagination-info" class="text-xs text-gray-400">عرض 0-0 من 0 معاملة</span>
+            <div class="flex gap-2">
+              <button id="pagination-prev" onclick="changePage(-1)" class="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 disabled:opacity-50 text-xs font-semibold">السابق</button>
+              <button id="pagination-next" onclick="changePage(1)" class="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 disabled:opacity-50 text-xs font-semibold">التالي</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================== SEARCH TRACKING TAB ================== -->
+      <section id="tab-search" class="space-y-6 hidden">
+        <!-- Search bar -->
+        <div class="max-w-xl mx-auto glass-card p-6 rounded-2xl">
+          <h3 class="text-md font-bold text-white mb-4 text-center">البحث السريع عن أرقام التتبع (Tracking Codes)</h3>
+          <div class="flex gap-3">
+            <input type="text" id="search-code-input" placeholder="مثال: DS-YOP-376737661-3118" class="flex-1 bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-500 font-mono tracking-wider text-center">
+            <button onclick="performTrackingSearch()" class="px-6 py-3 bg-brand-600 hover:bg-brand-500 transition-colors text-sm font-semibold rounded-xl text-white shadow-lg shadow-brand-600/10">بحث</button>
+          </div>
+        </div>
+
+        <!-- Search Result Details Card -->
+        <div id="search-result-container" class="hidden max-w-2xl mx-auto">
+          <!-- Success State -->
+          <div id="search-success-card" class="glass-card rounded-2xl overflow-hidden border border-emerald-500/20">
+            <div class="p-6 border-b border-gray-800 bg-emerald-500/5 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="h-10 w-10 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center">
+                  <i class="fa-solid fa-barcode text-lg"></i>
+                </div>
+                <div>
+                  <h4 id="result-code" class="text-md font-bold text-white font-mono tracking-wider">DS-YOP-376737661-3118</h4>
+                  <span class="text-xs text-emerald-400 font-medium">تم العثور على الشحنة بنجاح</span>
+                </div>
+              </div>
+              <span id="result-type-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400">مسلمة</span>
+            </div>
+
+            <div class="p-6 space-y-4 text-sm">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <span class="text-xs text-gray-500 block mb-1">اسم المندوب</span>
+                  <span id="result-rep" class="font-bold text-white">-</span>
+                </div>
+                <div>
+                  <span class="text-xs text-gray-500 block mb-1">الفرع / المحطة</span>
+                  <span id="result-branch" class="font-bold text-white">-</span>
+                </div>
+                <div>
+                  <span class="text-xs text-gray-500 block mb-1">تاريخ العملية</span>
+                  <span id="result-date" class="font-bold text-white">-</span>
+                </div>
+                <div>
+                  <span class="text-xs text-gray-500 block mb-1">طريقة الرصد</span>
+                  <span id="result-detection" class="font-bold text-white">-</span>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-gray-800">
+                <span class="text-xs text-gray-500 block mb-2">الرسالة الأصلية في الجروب</span>
+                <div class="p-4 rounded-xl bg-gray-900/50 border border-gray-800/80 text-gray-300 whitespace-pre-wrap leading-relaxed" id="result-raw-message">
+                  -
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty/Error State -->
+        <div id="search-error-container" class="hidden text-center max-w-sm mx-auto p-12 glass-card rounded-2xl border border-red-500/20">
+          <div class="h-12 w-12 bg-red-500/10 text-red-400 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fa-solid fa-circle-exclamation text-xl"></i>
+          </div>
+          <h4 class="font-bold text-white text-md mb-2">رقم التتبع غير موجود</h4>
+          <p class="text-xs text-gray-500">تأكد من كتابة الرقم بشكل صحيح، أو أن الرسالة قد تمت قراءتها من جروب الواتساب بنجاح.</p>
+        </div>
+      </section>
+
+      <!-- ================== WHATSAPP MESSAGES SIMULATOR ================== -->
+      <section id="tab-simulator" class="space-y-6 hidden">
+        <div class="max-w-2xl mx-auto glass-card p-6 rounded-2xl">
+          <h3 class="text-md font-bold text-white mb-2">محاكي الرسائل والـ OCR</h3>
+          <p class="text-xs text-gray-400 mb-6">استخدم هذا النموذج لمحاكاة إرسال رسائل نصية وصور تتبع (Labels) إلى الجروبات لاختبار عملية استخراج النصوص و أرقام التتبع تلقائياً.</p>
+
+          <form id="simulator-form" onsubmit="submitSimulation(event)" class="space-y-4 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">اسم المندوب المرسل</label>
+                <input type="text" id="sim-rep" required value="محمود صابر" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">جروب الواتساب</label>
+                <input type="text" id="sim-group" required value="Linehaul Assuit pargo 1" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-gray-400 mb-1">نص الرسالة (بالعربية)</label>
+              <textarea id="sim-text" rows="3" placeholder="مثال: تم تسليم 4 شحنات فوري طما" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500"></textarea>
+            </div>
+
+            <div class="p-4 rounded-xl bg-gray-900/40 border border-gray-800">
+              <label class="block text-xs font-bold text-gray-300 mb-2">إرفاق صورة بوليصة الشحن (اختياري لاختبار الـ OCR)</label>
+              <input type="file" id="sim-image" accept="image/*" onchange="handleSimImageUpload(event)" class="block w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-gray-300 hover:file:bg-gray-700 cursor-pointer">
+              
+              <!-- Quick Demo Samples -->
+              <div class="mt-3">
+                <span class="text-xs text-gray-500 block mb-1.5">أو اختر صورة عينة جاهزة:</span>
+                <div class="flex gap-3">
+                  <button type="button" onclick="loadDemoLabel(1)" class="px-3 py-1.5 rounded-lg bg-gray-800 text-xs text-gray-300 hover:bg-gray-700 border border-gray-700/50">بوليصة DS-YOP</button>
+                  <button type="button" onclick="loadDemoLabel(2)" class="px-3 py-1.5 rounded-lg bg-gray-800 text-xs text-gray-300 hover:bg-gray-700 border border-gray-700/50">بوليصة JE-YKG</button>
+                </div>
+              </div>
+
+              <!-- Preview container -->
+              <div id="sim-image-preview-container" class="hidden mt-4 text-center">
+                <img id="sim-image-preview" src="" class="max-h-40 mx-auto rounded-lg border border-gray-800">
+                <span class="text-xs text-brand-400 mt-2 block" id="sim-image-status">تم تحميل الصورة بنجاح</span>
+              </div>
+            </div>
+
+            <div class="pt-4">
+              <button type="submit" id="btn-submit-sim" class="w-full py-3 bg-brand-600 hover:bg-brand-500 transition-colors text-white font-bold rounded-xl shadow-lg shadow-brand-600/20 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i>
+                إرسال ومعالجة الرسالة فوراً
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ================== MODALS ================== -->
+
+  <!-- 1. QR Code Modal -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl w-full max-w-sm p-6 relative">
+      <button onclick="closeQrModal()" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      <h3 class="text-md font-bold text-white mb-2 text-center">امسح رمز QR لربط واتساب</h3>
+      <p class="text-xs text-gray-400 mb-6 text-center">افتح تطبيق واتساب على هاتفك، ثم اذهب إلى "الأجهزة المرتبطة" وامسح الرمز.</p>
+      
+      <div class="bg-white p-4 rounded-xl max-w-[200px] mx-auto mb-6">
+        <img id="qr-image-tag" src="" alt="WhatsApp QR Code" class="w-full h-auto">
+      </div>
+      
+      <div class="text-center">
+        <span class="text-xs text-yellow-500 bg-yellow-500/5 border border-yellow-500/10 px-3 py-1.5 rounded-full inline-block">بانتظار مسح الرمز...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Transaction Details Modal -->
+  <div id="details-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl w-full max-w-2xl p-6 relative overflow-hidden flex flex-col max-h-[90vh]">
+      <button onclick="closeDetailsModal()" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      <h3 class="text-md font-bold text-white mb-6">تفاصيل عملية التسليم/الاستلام</h3>
+      
+      <div class="overflow-y-auto space-y-6 flex-1 pr-1">
+        <!-- Main details -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+          <div>
+            <span class="text-xs text-gray-500 block">المندوب</span>
+            <span class="font-bold text-white" id="modal-rep">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-500 block">الهاتف</span>
+            <span class="font-bold text-white font-mono" id="modal-phone">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-500 block">الفرع</span>
+            <span class="font-bold text-brand-400" id="modal-branch">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-500 block">المجموعة</span>
+            <span class="font-bold text-white" id="modal-group">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-500 block">التاريخ والوقت</span>
+            <span class="font-bold text-white" id="modal-date">-</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-500 block">الرصد</span>
+            <span class="font-bold text-emerald-400" id="modal-detected-status">ناجح</span>
+          </div>
+        </div>
+
+        <!-- Raw text -->
+        <div>
+          <span class="text-xs text-gray-500 block mb-2">الرسالة النصية</span>
+          <div class="p-4 rounded-xl bg-gray-900/50 border border-gray-800 text-gray-300 text-sm whitespace-pre-wrap font-sans" id="modal-raw-text">
+            -
+          </div>
+        </div>
+
+        <!-- OCR text -->
+        <div id="modal-ocr-section" class="hidden">
+          <span class="text-xs text-gray-500 block mb-2">النص المستخرج عبر الـ OCR (من صور الطرود)</span>
+          <div class="p-4 rounded-xl bg-gray-900/50 border border-gray-800 text-gray-300 text-xs font-mono whitespace-pre-wrap max-h-40 overflow-y-auto" id="modal-ocr-text">
+            -
+          </div>
+        </div>
+
+        <!-- Tracking numbers list -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Delivered tracking numbers -->
+          <div>
+            <span class="text-xs text-emerald-400 font-bold block mb-2">أرقام التتبع المسلمة (<span id="modal-delivered-count">0</span>)</span>
+            <div class="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/10 space-y-1.5 max-h-44 overflow-y-auto" id="modal-delivered-list">
+              <span class="text-xs text-gray-500">لا يوجد</span>
+            </div>
+          </div>
+          <!-- Returned tracking numbers -->
+          <div>
+            <span class="text-xs text-rose-400 font-bold block mb-2">أرقام التتبع المرتجعة (<span id="modal-returned-count">0</span>)</span>
+            <div class="p-3 rounded-xl bg-rose-500/5 border border-rose-500/10 space-y-1.5 max-h-44 overflow-y-auto" id="modal-returned-list">
+              <span class="text-xs text-gray-500">لا يوجد</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Javascript Logic -->
+  <script src="/app.js"></script>
+</body>
+</html>
