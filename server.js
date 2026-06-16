@@ -148,16 +148,21 @@ app.post('/api/simulate', async (req, res) => {
   }
 });
 
-// Serve static public folder
-const publicPath = join(__dirname, 'public');
-app.use(express.static(publicPath));
+// Serve only the specific frontend files for security (since they are in the root folder)
+app.get('/', (req, res) => {
+  res.sendFile(join(__dirname, 'index.html'));
+});
 
-// Fallback all routes to index.html
+app.get('/app.js', (req, res) => {
+  res.sendFile(join(__dirname, 'app.js'));
+});
+
+// Fallback all other non-API routes to index.html
 app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api')) {
-    return next();
+  if (req.path.startsWith('/api') || req.path.includes('.')) {
+    return next(); // Protect other server files (.js, .env, .db) from being accessed
   }
-  res.sendFile(join(publicPath, 'index.html'));
+  res.sendFile(join(__dirname, 'index.html'));
 });
 
 // Initialize and start
